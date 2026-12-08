@@ -20,17 +20,21 @@ You need your own Pokémon Red ROM (`red.gb`, English). It is not included and m
 
 ## Making battle states
 
-1. Run `pokemon-agent serve --rom red.gb`, open `http://localhost:8765/dashboard`, and play
-   until you have a starter. In Options set **TEXT SPEED: FAST** and **BATTLE ANIMATION: OFF**.
-2. Stand in tall grass (e.g. Route 1) and save: `curl -X POST localhost:8765/save -d '{"name":"route1_grass"}'`.
-   Saves land in the server's data dir; copy the file to `states/start/route1_grass.state`.
-3. Generate battle-start states:
+1. Play to some tall grass with your starter:
+   ```bash
+   python scripts/play.py --rom red.gb --out states/start/route1_grass.state
+   ```
+   A window opens. Arrows move, `A` is A, `S` is B, `Enter` is Start. Hold `Space` to fast-forward.
+   In the game's OPTION menu set **TEXT SPEED: FAST** and **BATTLE ANIMATION: OFF**.
+   Walk into tall grass, then close the window: the state is saved to `--out`.
+   To continue later, add `--load states/start/route1_grass.state`.
+2. Generate battle-start states from it:
    ```bash
    python scripts/capture_battles.py --rom red.gb --start states/start/route1_grass.state \
        --out states/battles --prefix route1 --count 50
    ```
    For trainers, save facing the trainer and use `--mode trainer`.
-4. Check one: `python scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state`.
+3. Check one: `python scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state`.
 
 ## Baselines, training, evaluation
 
