@@ -1,0 +1,11 @@
+# Never commit the ROM or save states made from it
+*.gb
+*.gbc
+*.sav
+*.state
+states/
+runs/
+__pycache__/
+*.pyc
+.venv/
+inspect.png
