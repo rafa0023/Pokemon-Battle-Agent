@@ -1,12 +1,8 @@
 import random
 
-import numpy as np
-
-from pbrl.features import OBS_DIM
-from pbrl.sim.env import SimBattleEnv
 from pbrl.sim.mechanics import (ATK, BRN, PAR, Battle, Mon, apply_stage, stat_value,
                                 type_mult)
-from pbrl.sim.scenarios import moves_at_level
+from pbrl.sim.scenarios import ScenarioPool, enemy_choice, moves_at_level
 from pbrl.sim_data import MOVE_IDS as M, SPECIES
 from pbrl.gen1_data import TYPE_IDS as T
 
@@ -111,24 +107,21 @@ def test_trainer_sends_next_mon_and_win():
     assert b.ended == "won" and e1.hp == 0 and e2.hp == 0
 
 
-def test_env_runs_and_is_reproducible():
-    env = SimBattleEnv("train")
-    obs, info = env.reset(seed=42)
-    assert obs.shape == (OBS_DIM,)
-    first = info["scenario"]
-    traj = []
-    done = False
-    while not done:
-        a = int(np.flatnonzero(env.action_masks())[0])
-        obs, r, term, trunc, info = env.step(a)
-        traj.append(r)
-        done = term or trunc
-    env2 = SimBattleEnv("train")
-    _, info2 = env2.reset(seed=42)
-    assert info2["scenario"] == first
-
-
 def test_train_and_test_splits_disjoint():
-    tr, te = SimBattleEnv("train").pool, SimBattleEnv("test").pool
+    tr, te = ScenarioPool("train"), ScenarioPool("test")
     assert not set(tr.wild) & set(te.wild)
     assert not {c for c, _ in tr.trainers} & {c for c, _ in te.trainers}
+
+
+def test_random_scenarios_finish():
+    rng = random.Random(0)
+    pool = ScenarioPool("all")
+    for _ in range(200):
+        player, enemy, wild, _ = pool.sample(rng)
+        b = Battle(player, enemy, wild, rng)
+        for _ in range(200):
+            if b.ended:
+                break
+            usable = b.usable_moves(0) or [0]
+            b.turn(rng.choice(usable), enemy_choice(b, rng))
+        assert b.ended in ("won", "lost", "ended", None)

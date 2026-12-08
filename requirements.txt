@@ -2,8 +2,4 @@ pokemon-agent @ git+https://github.com/NousResearch/pokemon-agent@f8a03e4a8bc58f
 pyboy>=2.0
 gymnasium>=1.0
 numpy
-torch
-stable-baselines3>=2.3
-sb3-contrib>=2.3
-tensorboard
 pytest

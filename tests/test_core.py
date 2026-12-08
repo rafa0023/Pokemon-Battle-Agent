@@ -1,11 +1,7 @@
-import numpy as np
-
 from pbrl import ram
 from pbrl.driver import at_battle_menu, at_move_menu
-from pbrl.reward import hp_fracs as _hp_fracs
-from pbrl.features import OBS_DIM, action_mask, encode, type_multiplier
+from pbrl.sim.mechanics import type_mult as type_multiplier
 from pbrl.gen1_data import MOVES, TYPE_IDS as T
-from pbrl.policies import greedy_policy
 
 from fake_mem import squirtle_vs_charmander
 
@@ -34,28 +30,6 @@ def test_read_battle_state():
 def test_win_and_loss_detection():
     s = ram.read_battle_state(squirtle_vs_charmander(enemy_hp=0))
     assert ram.player_won(s)
-
-
-def test_encode_and_mask():
-    s = ram.read_battle_state(squirtle_vs_charmander())
-    obs = encode(s)
-    assert obs.shape == (OBS_DIM,) and np.isfinite(obs).all()
-    # Bubble has 0 PP and slot 4 is empty.
-    assert action_mask(s).tolist() == [True, True, False, False]
-
-
-def test_greedy_prefers_effective_move_with_pp():
-    mem = squirtle_vs_charmander()
-    s = ram.read_battle_state(mem)
-    assert greedy_policy(s, np.random.default_rng(0)) == 0      # Bubble has no PP -> Tackle
-    mem.write(ram.W_BATTLE_MON + 25 + 2, [30])
-    s = ram.read_battle_state(mem)
-    assert greedy_policy(s, np.random.default_rng(0)) == 2      # Bubble vs Fire, STAB
-
-
-def test_hp_fraction_reward_terms():
-    ours, theirs = _hp_fracs(ram.read_battle_state(squirtle_vs_charmander(enemy_hp=15)))
-    assert abs(ours - 30 / 33) < 1e-6 and abs(theirs - 0.5) < 1e-6
 
 
 def test_menu_detection():

@@ -11,7 +11,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from pbrl import ram  # noqa: E402
 from pbrl.driver import at_battle_menu, at_move_menu, at_party_menu  # noqa: E402
 from pbrl.emulator import make_emulator  # noqa: E402
-from pbrl.features import action_mask, encode  # noqa: E402
 from pbrl.gen1_data import MOVES, TYPE_IDS  # noqa: E402
 
 TYPE_NAMES = {v: k for k, v in TYPE_IDS.items()}
@@ -38,7 +37,6 @@ def main():
     print("player:", describe(s.player))
     print("enemy: ", describe(s.enemy))
     print("party HP:", s.party_hp, "enemy party HP:", s.enemy_party_hp)
-    print("mask:", action_mask(s), "obs dim:", encode(s).shape)
     emu.get_screen().save("inspect.png")
     print("screenshot -> inspect.png")
 
