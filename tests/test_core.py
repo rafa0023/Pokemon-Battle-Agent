@@ -2,7 +2,7 @@ import numpy as np
 
 from pbrl import ram
 from pbrl.driver import at_battle_menu, at_move_menu
-from pbrl.env import _hp_fracs
+from pbrl.reward import hp_fracs as _hp_fracs
 from pbrl.features import OBS_DIM, action_mask, encode, type_multiplier
 from pbrl.gen1_data import MOVES, TYPE_IDS as T
 from pbrl.policies import greedy_policy

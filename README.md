@@ -1,12 +1,18 @@
 # Pokémon battle agent
 
 A neural network that learns to battle in Pokémon Red through reinforcement learning.
-Each step of a battle the agent sees the battle state (types, HP, levels, moves with
-type and power), picks a move, and is rewarded by how the turn went.
+Each turn the agent sees the battle state (types, HP, levels, moves with type and power),
+picks a move, and is rewarded by how the turn went.
 
-The game runs in [NousResearch/pokemon-agent](https://github.com/NousResearch/pokemon-agent)'s
-headless PyBoy emulator, used in-process for speed. Battle state is read straight from RAM
-using addresses from [pret/pokered](https://github.com/pret/pokered).
+Training runs on a **Gen 1 battle simulator** (`pbrl/sim/`) built from
+[pret/pokered](https://github.com/pret/pokered)'s data: real base stats, learnsets, moves,
+type chart, wild encounter tables and trainer parties, with the Gen 1 damage formula,
+crits, status and stat stages. No ROM is needed to train.
+
+For the final demo, the same trained policy runs in the real game through
+[NousResearch/pokemon-agent](https://github.com/NousResearch/pokemon-agent)'s headless PyBoy
+emulator (`pbrl/env.py`). Both environments produce the same observations, action masks
+and rewards, so a model trained on one runs on the other.
 
 ## Setup
 
@@ -15,6 +21,24 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pytest -q            # runs without a ROM
 ```
+
+## Train on the simulator
+
+```bash
+python scripts/evaluate.py --policy random --split test --episodes 2000    # baselines
+python scripts/evaluate.py --policy greedy --split test --episodes 2000
+python scripts/train.py --steps 1000000 --envs 4 --out runs/ppo            # ~10k env steps/s on 4 cores
+python scripts/evaluate.py --model runs/ppo/best_model.zip --split test --episodes 2000
+tensorboard --logdir runs
+```
+
+Matchups are sampled from wild encounters and trainer parties up to level 25. Our side is
+1 to 3 Pokémon (starters plus species catchable on those routes) at a similar level.
+`--split test` uses routes and trainer classes never seen in training (Routes 8, 9, 24, 25;
+Lass, Hiker, Brock, Misty, Team Rocket) to measure generalization. Wild opponents pick moves
+at random; trainers use the game's own AI modifiers.
+
+## Demo in the real game
 
 You need your own Pokémon Red ROM (`red.gb`, English). It is not included and must never be committed.
 
@@ -36,14 +60,10 @@ You need your own Pokémon Red ROM (`red.gb`, English). It is not included and m
    For trainers, save facing the trainer and use `--mode trainer`.
 3. Check one: `python scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state`.
 
-## Baselines, training, evaluation
+Then watch the trained agent play:
 
 ```bash
-python scripts/evaluate.py --rom red.gb --states states/battles --policy random --episodes 200
-python scripts/evaluate.py --rom red.gb --states states/battles --policy greedy --episodes 200
-python scripts/train.py    --rom red.gb --states states/battles --eval-states states/heldout --envs 8 --steps 300000
-python scripts/evaluate.py --rom red.gb --states states/heldout --model runs/ppo/best_model.zip
-tensorboard --logdir runs
+python scripts/demo.py --rom red.gb --states states/battles --model runs/ppo/best_model.zip --battles 3
 ```
 
 ## Design
@@ -56,7 +76,11 @@ tensorboard --logdir runs
 | Observation | `pbrl/features.py` | 161 floats: both mons' types, HP, level, status, stat stages; per move: type, power, accuracy, PP, effectiveness vs enemy, STAB |
 | Env | `pbrl/env.py` | Gymnasium env, `Discrete(4)` with action masking for empty / 0-PP slots |
 | Baselines | `pbrl/policies.py` | Random legal move; greedy power × accuracy × STAB × effectiveness |
-| Training | `scripts/train.py` | MaskablePPO (sb3-contrib), MLP 256×256 |
+| Simulator | `pbrl/sim/mechanics.py` | Gen 1 battle engine; the docstring lists what is exact and what is simplified |
+| Matchups | `pbrl/sim/scenarios.py` | Wild/trainer opponents from pokered data, train/test split, Gen 1 enemy AI |
+| Sim env | `pbrl/sim/env.py` | Same spaces, masks and reward as the emulator env |
+| Reward | `pbrl/reward.py` | Shared by both envs |
+| Training | `scripts/train.py` | MaskablePPO (sb3-contrib), MLP 256×256, `--backend sim` (default) or `emu` |
 
 **Reward per turn:** (enemy HP fraction lost) − (own HP fraction lost) − 0.01, plus +1 for a win and −1 for a loss.
 
@@ -67,18 +91,31 @@ out the first healthy party member.
 
 | Day | Goal | Done when |
 |---|---|---|
-| Tue Dec 8 | Scaffold: RAM reader, driver, env, baselines, PPO script, tests | `pytest` passes ✅ |
-| Wed Dec 9 | ROM + first start states; check the driver on the real game | `inspect_state.py` prints correct mons; random policy finishes 50 battles with no timeouts |
-| Thu Dec 10 | Wild-battle pool (Route 1, 22, Viridian Forest, ~150 states) + held-out set; baselines | Random and greedy win rates recorded |
-| Fri Dec 11 | First PPO run on wild battles | Training win rate rising in TensorBoard |
-| Sat Dec 12 | Add trainer battles (rival, Bug Catchers, Brock); longer run; tune γ / entropy | PPO ≥ greedy on training pool |
-| Sun Dec 13 | Final evaluation on held-out battles; plots; optional DQN comparison | Results table + learning curves |
-| Mon Dec 14 | Write-up and demo GIF | Report draft |
+| Tue Dec 8 | Emulator wrapper, Gen 1 simulator, baselines, PPO script, tests | `pytest` passes, first PPO run matches greedy ✅ |
+| Wed Dec 9 | Read through the simulator and data; run baselines and a 1M-step PPO run yourself | Your own numbers in a results table |
+| Thu Dec 10 | Experiments: reward variants (no turn penalty, win/loss only), γ, network size | Learning curves for each variant |
+| Fri Dec 11 | Generalization: train vs held-out split, higher `--max-level`; optional DQN comparison | Table of win rates train vs test |
+| Sat Dec 12 | Long final training run; error analysis (which matchups it loses and why) | Final model + notes |
+| Sun Dec 13 | Get the ROM, make battle states, run `demo.py` (fix the emulator driver if needed) | Agent plays real battles on screen |
+| Mon Dec 14 | Write-up: problem, method, results, limitations; record demo video/GIF | Report draft |
 | Tue Dec 15 | Buffer, submit | |
+
+## First results (Dec 8, simulator, 2,000 battles each)
+
+| Policy | Win rate, training battles | Win rate, held-out battles | Avg return, held-out |
+|---|---|---|---|
+| Random legal move | 56.6% | 45.0% | 0.00 |
+| Greedy (power × accuracy × STAB × effectiveness) | 70.0% | 58.6% | 0.50 |
+| MaskablePPO, 1M steps (~12 min on 4 CPU cores) | 68.0% | 58.8% | 0.48 |
+
+PPO learns from scratch to play about as well as the hand-written greedy rule. Many matchups
+are decided by levels alone, so neither gets near 100%. The Thu/Fri experiments are where to
+push past greedy (longer training, reward variants, adding switching).
 
 ## Known risks
 
-- The driver's "back at the menu" detection is untested on the real ROM until Day 2. If a turn
-  times out, run `inspect_state.py` on a state saved at that point and check the menu bytes.
-- Training on few states can memorize them: keep a held-out set from different routes.
+- The emulator driver ("back at the menu" detection) hasn't run on the real ROM yet. Leave a day
+  for fixing it before the demo.
+- The simulator simplifies some rare moves (listed in `pbrl/sim/mechanics.py`), so real-game
+  win rates may differ a little from simulator win rates.
 - pokemon-agent is alpha (v0.1.0); it is pinned to a commit in `requirements.txt`.

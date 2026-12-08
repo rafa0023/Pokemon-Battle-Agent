@@ -16,38 +16,23 @@ from . import ram
 from .driver import BattleDriver, Outcome, at_battle_menu
 from .emulator import fast_tick, make_emulator
 from .features import N_ACTIONS, OBS_DIM, action_mask, encode
+from .reward import turn_reward
 
-WIN_REWARD = 1.0
-LOSS_REWARD = -1.0
-TURN_PENALTY = 0.01
 MAX_TURNS = 100
-
-
-def _hp_fracs(s: ram.BattleState):
-    """Total remaining HP fraction for each side (0..1)."""
-    ours = sum(s.party_hp) / max(sum(s.party_max_hp), 1)
-    if s.battle_type == 2 and s.enemy_party_hp:
-        # Enemy max HP for benched mons isn't in the party struct until sent out,
-        # so use the active mon's HP fraction plus the count of other mons alive.
-        alive_others = sum(1 for i, h in enumerate(s.enemy_party_hp) if h > 0 and i != s.enemy_slot)
-        active = s.enemy.hp / max(s.enemy.max_hp, 1)
-        theirs = (active + alive_others) / len(s.enemy_party_hp)
-    else:
-        theirs = s.enemy.hp / max(s.enemy.max_hp, 1)
-    return ours, theirs
 
 
 class RedBattleEnv(gym.Env):
     metadata = {"render_modes": ["rgb_array"]}
 
     def __init__(self, rom_path: str, states_dir: str, render_mode: Optional[str] = None,
-                 max_turns: int = MAX_TURNS):
+                 max_turns: int = MAX_TURNS, watch: bool = False):
         self.rom_path = rom_path
         self.states = sorted(glob.glob(os.path.join(states_dir, "*.state")))
         if not self.states:
             raise FileNotFoundError(f"No .state files in {states_dir}. See scripts/capture_battles.py")
         self.render_mode = render_mode
         self.max_turns = max_turns
+        self.watch = watch
         self.observation_space = gym.spaces.Box(-2.0, 2.0, (OBS_DIM,), np.float32)
         self.action_space = gym.spaces.Discrete(N_ACTIONS)
         self.emu = None
@@ -59,7 +44,7 @@ class RedBattleEnv(gym.Env):
     # -- helpers ---------------------------------------------------------------
     def _ensure_emu(self):
         if self.emu is None:
-            self.emu = make_emulator(self.rom_path)
+            self.emu = make_emulator(self.rom_path, watch=self.watch)
             self.driver = BattleDriver(self.emu)
 
     def action_masks(self) -> np.ndarray:
@@ -96,16 +81,9 @@ class RedBattleEnv(gym.Env):
         after = ram.read_battle_state(self.emu)
         self.turns += 1
 
-        ours0, theirs0 = _hp_fracs(before)
-        ours1, theirs1 = _hp_fracs(after)
-        reward = (theirs0 - theirs1) - (ours0 - ours1) - TURN_PENALTY
-
+        reward = turn_reward(before, after, outcome.value)
         terminated = outcome in (Outcome.WON, Outcome.LOST, Outcome.ENDED)
         truncated = outcome is Outcome.TIMEOUT or self.turns >= self.max_turns
-        if outcome is Outcome.WON:
-            reward += WIN_REWARD
-        elif outcome is Outcome.LOST:
-            reward += LOSS_REWARD
 
         self._state = after
         info = {"outcome": outcome.value, "turns": self.turns, "action": int(action)}

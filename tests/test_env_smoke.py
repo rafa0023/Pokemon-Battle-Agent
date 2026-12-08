@@ -10,7 +10,7 @@ from fake_mem import squirtle_vs_charmander
 
 
 class FakeEmu:
-    def __init__(self, rom):
+    def __init__(self, rom, watch=False):
         self.mem = squirtle_vs_charmander(enemy_hp=30)
         self.frame_count = 0
 
