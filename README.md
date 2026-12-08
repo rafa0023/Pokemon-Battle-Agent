@@ -6,6 +6,42 @@ game interface. The RL part is still to be built.** An earlier RL draft (Gym
 envs, observation encoding, reward, PPO training) is kept on the
 [`rl-experiments`](../../tree/rl-experiments) branch for reference.
 
+## Simple 1 vs 1 environment (start here)
+
+`pbrl/simple_env.py` is the environment your agent plays in: one of your Pokémon against
+one wild Pokémon, you pick one of 4 moves each turn.
+
+```python
+from pbrl.simple_env import SimpleBattleEnv
+
+env = SimpleBattleEnv(seed=0)
+state = env.reset()                    # numpy array of 46 numbers
+done = False
+while not done:
+    legal = env.legal_moves()          # e.g. [True, True, False, False]
+    move = 0                           # <- your agent chooses here (a legal slot 0-3)
+    state, reward, done, info = env.step(move)
+print(info["result"])                  # "won", "lost" or "draw"
+```
+
+- **State (46 numbers, all 0–1):** your types and the enemy's types (one-hot, 15 each), both HP
+  fractions, both levels / 100, and for each of your 4 moves: power / 200, type effectiveness
+  against the enemy / 4, and whether it can be used. `env.state_names()` names every number.
+- **Actions:** 0–3, one per move slot. Use `env.legal_moves()` to skip empty slots and moves with no PP.
+- **Reward:** +1 for a win, −1 for a loss, 0 otherwise (a wild Pokémon fleeing, or 50 turns, is a draw).
+- **Train/test:** `SimpleBattleEnv(split="test")` uses routes never seen with `split="train"`.
+- **Handy extras:** `env.render()` prints the current turn, `env.move_names()` lists your moves.
+
+Baselines to beat (`python scripts/baselines.py`, 3,000 battles each):
+
+| Player | Train routes | Test routes |
+|---|---|---|
+| Random legal move | 45.5% | 42.4% |
+| Strongest move (power × effectiveness) | 55.9% | 55.4% |
+
+Many 1v1 matchups are decided by level and species, so nobody wins 100%.
+Use `win_rate(env, choose_move)` from the same file to score your own agent the same way.
+
 ## Gen 1 battle simulator (`pbrl/sim/`)
 
 A Python re-implementation of Pokémon Red/Blue battles, so the agent can train without a ROM.
@@ -82,8 +118,11 @@ The emulator driver hasn't been run on the real ROM yet, so expect to fix it bef
 
 | Day | Goal |
 |---|---|
-| Tue Dec 8 | Simulator and real-game interface ✅ |
-| Wed Dec 9 – Sat Dec 12 | Build and train the RL agent together |
+| Tue Dec 8 | Simulator, simple 1v1 environment, real-game interface ✅ |
+| Wed Dec 9 | Run the simple env; write the network (46 → 64 → 4) in PyTorch |
+| Thu Dec 10 | Write the REINFORCE training loop; first training run |
+| Fri Dec 11 | Compare against the baselines; plot win rate during training |
+| Sat Dec 12 | Tune learning rate / reward / network size; check the test routes |
 | Sun Dec 13 | ROM demo: battle states, run the agent in the real game |
 | Mon Dec 14 | Write-up and demo video |
 | Tue Dec 15 | Buffer, submit |
