@@ -50,9 +50,10 @@ Built in small milestones, each one runnable on its own:
    to probability 0, `choose_move` samples a move and returns its log-probability for training,
    `best_move` picks the most likely move for evaluation. `python -m agent.policy` shows the
    untrained network playing a battle and scores it (about 42%, the same as random).
-2. **REINFORCE training loop** (`agent/train.py`): play a battle with `choose_move`, keep the
-   log-probabilities, then `loss = -reward * sum(log_probs)`, `loss.backward()`, `optimizer.step()`.
-   Repeat for a few thousand battles and print the win rate every few hundred.
+2. **REINFORCE training loop** (`agent/train.py`, 5 TODO lines for you): playing battles,
+   evaluation and saving are written; you fill in the advantage, the baseline, the loss and the
+   PyTorch update. `python -m agent.train` (about 2 minutes) should take the test win rate from
+   about 41% to about 50%, and saves the network to `policy.pt`.
 3. **Evaluate and tune:** `win_rate` on `split="test"` against the baselines below; try the
    learning rate, a baseline (average reward) subtracted from the reward, and the hidden size.
 
