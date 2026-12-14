@@ -42,6 +42,24 @@ Baselines to beat (`python scripts/baselines.py`, 3,000 battles each):
 Many 1v1 matchups are decided by level and species, so nobody wins 100%.
 Use `win_rate(env, choose_move)` from the same file to score your own agent the same way.
 
+## Your agent (`agent/`)
+
+Built in small milestones, each one runnable on its own:
+
+Plain NumPy only, no deep-learning library.
+
+1. **Policy network** (`agent/policy.py`) ✅: `PolicyNet` (46 → 64 → 4, ReLU, softmax), illegal
+   moves get probability 0, `choose_move` samples a move and returns the hand-written gradient
+   that makes it more likely (backpropagation, checked against a numerical estimate in the
+   tests), `best_move` picks the most likely move for evaluation. `python -m agent.policy` shows the
+   untrained network playing a battle and scores it (about 42%, the same as random).
+2. **REINFORCE training loop** (`agent/train.py`, 4 TODO lines for you): playing battles,
+   evaluation and saving are written; you fill in the advantage, the baseline, the summed
+   gradient and the weight update. `python -m agent.train` (1–2 minutes) should take the test
+   win rate from about 40% to about 50%, and saves the network to `policy.npz`.
+3. **Evaluate and tune:** `win_rate` on `split="test"` against the baselines below; try the
+   learning rate, a baseline (average reward) subtracted from the reward, and the hidden size.
+
 ## Gen 1 battle simulator (`pbrl/sim/`)
 
 A Python re-implementation of Pokémon Red/Blue battles, so the agent can train without a ROM.
@@ -119,7 +137,7 @@ The emulator driver hasn't been run on the real ROM yet, so expect to fix it bef
 | Day | Goal |
 |---|---|
 | Tue Dec 8 | Simulator, simple 1v1 environment, real-game interface ✅ |
-| Wed Dec 9 | Run the simple env; write the network (46 → 64 → 4) in PyTorch |
+| Wed Dec 9 | Run the simple env; write the network (46 → 64 → 4) in NumPy ✅ |
 | Thu Dec 10 | Write the REINFORCE training loop; first training run |
 | Fri Dec 11 | Compare against the baselines; plot win rate during training |
 | Sat Dec 12 | Tune learning rate / reward / network size; check the test routes |
