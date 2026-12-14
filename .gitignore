@@ -9,4 +9,4 @@ __pycache__/
 *.pyc
 .venv/
 inspect.png
-policy.pt
+policy.npz
