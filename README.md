@@ -60,6 +60,89 @@ Plain NumPy only, no deep-learning library.
 3. **Evaluate and tune:** `win_rate` on `split="test"` against the baselines below; try the
    learning rate, a baseline (average reward) subtracted from the reward, and the hidden size.
 
+## 3 vs 3 team battles with switching (`pbrl/team_env.py`)
+
+The next step up: both sides have 3 Pokémon and the agent can switch as well as attack.
+The 1v1 environment above is unchanged.
+
+```python
+from pbrl.team_env import TeamBattleEnv
+
+env = TeamBattleEnv(seed=0)
+state = env.reset()                    # numpy array of 64 numbers
+done = False
+while not done:
+    legal = env.legal_actions()        # 7 True/False values
+    action = ...                       # 0-3 = use a move, 4-6 = switch to team member 0-2
+    state, reward, done, info = env.step(action)
+print(info["result"])                  # "won", "lost" or "draw"
+```
+
+- **Opponents:** trainer-style teams of 3 built from the wild Pokémon of the split's routes
+  (test split: Routes 8, 9, 24, 25 only). They pick moves with the game's trainer AI and send in
+  the next Pokémon when one faints. Each of your 3 is about the level of one of theirs.
+- **Actions (7):** 4 moves, and "switch to team member 0, 1 or 2". A switch goes first and then the
+  opponent attacks the Pokémon that came in, as in the game. `legal_actions()` masks the rest:
+  empty or out-of-PP moves, switching to the Pokémon already out or a fainted one, and switching
+  while recharging (Hyper Beam) or charging a two-turn move.
+- **Forced switch:** when your Pokémon faints, the next step only allows switch actions and takes
+  no turn, so the agent chooses who comes in (`env.forced_switch`, and state number 63, say so).
+- **State (64 numbers, 0–1):** the 1v1 numbers (both active Pokémon's types, HP, levels, and per
+  move power, effectiveness, usable) plus a *score* per move (power × effectiveness), and per
+  team member: HP, whether it is out, its best attack against the enemy out now, and how well
+  the enemy's types hit it; then enemies left and the forced-switch flag. `env.state_names()`.
+- **Reward:** +1 win, −1 loss, 0 otherwise (draw after 100 turns).
+- The simulator got two small additions for this: `Battle.switch_turn()` (a turn where you switch)
+  and `player_picks_replacement=True` with `Battle.replace()` (you choose after a faint).
+
+Baselines (in `pbrl/team_env.py`): `random_action` (any legal action, switches included),
+`strongest_move` (highest power × effectiveness, never switches by choice, after a faint the next
+Pokémon in order) and `smart_switcher` (strongest move; after a faint, the team member with the best
+matchup; switches by choice when the active Pokémon can barely hurt the enemy and a healthy team
+member has a much better matchup).
+
+### The 3v3 agent (`agent/team_train.py`, `agent/team_network.py`)
+
+Same REINFORCE recipe as the tuned 1v1 agent (per-turn HP reward, returns, baseline, keep the best
+network), with three changes:
+
+1. **Team HP in the reward:** the per-turn reward is the enemy *team's* HP lost minus your team's HP
+   lost, so switching doesn't look like a sudden HP gain or loss.
+2. **Discounting (γ = 0.7):** battles are long, so each later reward counts 0.7× less per step and an
+   action is judged mostly by the next few turns. This alone took the plain network from ~56% to ~62%.
+3. **Action-scoring network:** instead of one output per action slot, one small shared network
+   (64 + 10 inputs → 64 ReLU → 1 score) scores every action from the state plus that action's own
+   numbers, then a softmax over the legal actions. What it learns about one move slot applies to all
+   of them. The 1v1-style network (`--net plain`, 64 → 64 → 7) is kept for comparison.
+
+```bash
+python -m agent.team_train              # ~10 minutes, 100,000 battles, saves team_policy.npz
+python -m agent.team_train --net plain  # the 1v1-style network
+python -m agent.team_evaluate           # win rate, draws and switches vs the 3 baselines
+```
+
+### 3v3 results
+
+Win rate on 5,000 test-route battles (routes never seen in training), every player facing exactly
+the same teams. With 5,000 battles a win rate is accurate to about ±1.3 points.
+
+| Player | Test routes | Train routes | Switches by choice per battle |
+|---|---|---|---|
+| Random legal action | 32.7% | 38.6% | 8.6 |
+| Strongest move (never switches) | 66.7% | 57.6% | 0 |
+| Smart switcher (heuristic) | 65.2% | 59.4% | 0.37 |
+| Plain network (64 → 64 → 7), 3 training seeds | 61.2–61.7% | 56.1% | 0.65–0.87 |
+| **Action-scoring network**, 3 training seeds | **66.4–66.9%** | 57.9% | 0 |
+
+In plain words: the trained agent wins about two battles in three against teams from routes it never
+trained on (random play wins one in three), level with the hand-written "strongest move" rule (the difference is inside the noise). It learned to stop switching by choice
+altogether, and when its Pokémon faints it picks the replacement the matchup heuristic would pick
+92% of the time (versus 70% for "next in order"). Its moves match the strongest-move rule 95% of the
+time. Switching by choice didn't pay off for the heuristic either (65.2% vs 66.7%): in Gen 1 a switch
+hands the opponent a free hit, and with only type information to go on that rarely gets repaid.
+The best network is picked by its test win rate during training (as in the 1v1 agent); the table
+uses a different set of test battles, but treat the top row as slightly optimistic.
+
 ## Gen 1 battle simulator (`pbrl/sim/`)
 
 A Python re-implementation of Pokémon Red/Blue battles, so the agent can train without a ROM.
