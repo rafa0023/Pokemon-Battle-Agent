@@ -499,7 +499,7 @@ class Battle:
             if self.player_picks_replacement:
                 self.needs_replacement = True
             else:
-                player.switch_to(player.first_alive())   # same rule as the emulator driver
+                player.switch_to(player.first_alive())   # same rule as the game
         for s in self.sides:
             s.vol.flinched = False
 

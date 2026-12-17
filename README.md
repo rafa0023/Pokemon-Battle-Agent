@@ -1,17 +1,15 @@
 # Pokémon battle agent
 
-A project to build a neural network that learns to battle in Pokémon Red through
-reinforcement learning. **This branch (`main`) holds the battle simulator and the
-game interface. The RL part is still to be built.** An earlier RL draft (Gym
-envs, observation encoding, reward, PPO training) is kept on the
-[`rl-experiments`](../../tree/rl-experiments) branch for reference.
+A neural network that learns to win Pokémon Red battles through reinforcement learning (REINFORCE,
+plain NumPy). It trains and is evaluated in a Gen 1 battle simulator, in a 1 vs 1 environment and in
+3 vs 3 team battles with switching.
 
 ## Layout
 
 | Folder | What's in it |
 |---|---|
 | `agent/` | The neural networks, REINFORCE training and evaluation (`python -m agent.team_train`, `python -m agent.team_evaluate`, `python -m agent.play_3v3`) |
-| `environment/` | Everything the agent plays in: the 1v1 and 3v3 environments, the Gen 1 battle simulator (`sim/`), the real-game interface, helper scripts (`scripts/`) and the data generators (`tools/`) |
+| `environment/` | Everything the agent plays in: the 1v1 and 3v3 environments, the Gen 1 battle simulator (`sim/`) and helper scripts (`scripts/`) |
 | `tests/` | `pytest -q` from the repository root |
 
 Run everything from the repository root.
@@ -182,8 +180,8 @@ uses a different set of test battles, but treat the top row as slightly optimist
 A Python re-implementation of Pokémon Red/Blue battles, so the agent can train without a ROM.
 All data is generated from [pret/pokered](https://github.com/pret/pokered):
 
-- 151 species: base stats, types, level-up learnsets (`environment/sim_data.py`, from `environment/tools/gen_sim_data.py`)
-- 165 moves with power, type, accuracy, PP and effect, plus the Gen 1 type chart (`environment/gen1_data.py`, from `environment/tools/gen_data.py`)
+- 151 species: base stats, types, level-up learnsets (`environment/sim_data.py`)
+- 165 moves with power, type, accuracy, PP and effect, plus the Gen 1 type chart (`environment/gen1_data.py`)
 - Wild encounter tables for 55 maps and 391 trainer parties
 
 Mechanics (`environment/sim/mechanics.py`): the Gen 1 stat formula with DVs, the damage formula
@@ -223,41 +221,3 @@ pytest -q
 python environment/scripts/sim_battle.py          # play a simulated battle in the terminal
 python environment/scripts/sim_battle.py --auto   # watch a random one
 ```
-
-## Real game interface (for the final demo)
-
-The real game runs in [NousResearch/pokemon-agent](https://github.com/NousResearch/pokemon-agent)'s
-headless PyBoy emulator. You need your own Pokémon Red ROM (`red.gb`, English). It is not
-included and must never be committed.
-
-| File | What it does |
-|---|---|
-| `environment/ram.py` | Reads the battle state from RAM (`wBattleMon` / `wEnemyMon`, stat stages, party HP) |
-| `environment/driver.py` | Turns "use move N" into button presses and runs the game to the next decision |
-| `environment/emulator.py` | Creates the emulator, fast frame stepping |
-| `environment/scripts/play.py` | Play in a window; closing it saves a state |
-| `environment/scripts/capture_battles.py` | Builds battle-start states from a state standing in grass or facing a trainer |
-| `environment/scripts/inspect_state.py` | Prints the battle state read from a save state |
-
-Making battle states:
-
-1. `python environment/scripts/play.py --rom red.gb --out states/start/route1_grass.state`: arrows move,
-   `A` is A, `S` is B, `Enter` is Start, hold `Space` to fast-forward. In OPTION set TEXT SPEED
-   FAST and BATTLE ANIMATION OFF. Walk into tall grass and close the window.
-2. `python environment/scripts/capture_battles.py --rom red.gb --start states/start/route1_grass.state --out states/battles --prefix route1 --count 50`
-3. `python environment/scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state`
-
-The emulator driver hasn't been run on the real ROM yet, so expect to fix it before the demo.
-
-## Schedule (due Tue Dec 15)
-
-| Day | Goal |
-|---|---|
-| Tue Dec 8 | Simulator, simple 1v1 environment, real-game interface ✅ |
-| Wed Dec 9 | Run the simple env; write the network (46 → 64 → 4) in NumPy ✅ |
-| Thu Dec 10 | Write the REINFORCE training loop; first training run |
-| Fri Dec 11 | Compare against the baselines; plot win rate during training |
-| Sat Dec 12 | Tune learning rate / reward / network size; check the test routes |
-| Sun Dec 13 | ROM demo: battle states, run the agent in the real game |
-| Mon Dec 14 | Write-up and demo video |
-| Tue Dec 15 | Buffer, submit |

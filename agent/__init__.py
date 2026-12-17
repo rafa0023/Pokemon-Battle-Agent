@@ -1,1 +1,1 @@
-"""Your RL agent: the policy network (policy.py) and, next, the training loop."""
+"""Your RL agent: the policy networks, REINFORCE training, evaluation and play_3v3."""
