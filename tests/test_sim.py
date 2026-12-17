@@ -1,10 +1,10 @@
 import random
 
-from pbrl.sim.mechanics import (ATK, BRN, PAR, Battle, Mon, apply_stage, stat_value,
+from environment.sim.mechanics import (ATK, BRN, PAR, Battle, Mon, apply_stage, stat_value,
                                 type_mult)
-from pbrl.sim.scenarios import ScenarioPool, enemy_choice, moves_at_level
-from pbrl.sim_data import MOVE_IDS as M, SPECIES
-from pbrl.gen1_data import TYPE_IDS as T
+from environment.sim.scenarios import ScenarioPool, enemy_choice, moves_at_level
+from environment.sim_data import MOVE_IDS as M, SPECIES
+from environment.gen1_data import TYPE_IDS as T
 
 
 def battle(p, e, seed=0, wild=True):

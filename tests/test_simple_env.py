@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from pbrl.simple_env import (N_INPUTS, SimpleBattleEnv, random_move, strongest_move,
+from environment.simple_env import (N_INPUTS, SimpleBattleEnv, random_move, strongest_move,
                              win_rate)
 
 

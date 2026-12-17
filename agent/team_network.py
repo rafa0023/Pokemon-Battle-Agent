@@ -14,7 +14,7 @@ battle state plus a few numbers describing that action:
     features of a move:    [1, 0, power, effectiveness, usable, score, 0, 0, 0, 0]
     features of a switch:  [0, 1, 0, 0, 0, 0, HP, is out now, attack, danger]
 
-(all taken from the state, see pbrl/team_env.py). What it learns about one move
+(all taken from the state, see environment/team_env.py). What it learns about one move
 ("high score is good, power 0 is usually bad") now applies to every move slot, and
 what it learns about one switch applies to every team member.
 
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from pbrl.team_env import N_ACTIONS, N_INPUTS, N_MOVES, TEAM_SIZE
+from environment.team_env import N_ACTIONS, N_INPUTS, N_MOVES, TEAM_SIZE
 
 N_FEATURES = 10
 MOVES_AT, TEAM_AT = 34, 50        # where the move and team numbers start in the state

@@ -13,7 +13,7 @@ import argparse
 import numpy as np
 
 from agent.team_train import greedy, make_net
-from pbrl.team_env import (SWITCH, TeamBattleEnv, random_action, smart_switcher,
+from environment.team_env import (SWITCH, TeamBattleEnv, random_action, smart_switcher,
                            strongest_move)
 
 

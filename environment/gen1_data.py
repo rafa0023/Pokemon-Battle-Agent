@@ -1,4 +1,4 @@
-"""Gen 1 data generated from pret/pokered by tools/gen_data.py. Do not edit by hand."""
+"""Gen 1 data generated from pret/pokered by environment/tools/gen_data.py. Do not edit by hand."""
 
 # type name -> in-game type id (as stored in RAM)
 TYPE_IDS = {'BIRD': 6,

@@ -1,7 +1,7 @@
 """Play Pokémon Red in a window, and save an emulator state when you close it.
 
-    python scripts/play.py --rom red.gb --out states/start/route1_grass.state
-    python scripts/play.py --rom red.gb --load states/start/progress.state --out states/start/route1_grass.state
+    python environment/scripts/play.py --rom red.gb --out states/start/route1_grass.state
+    python environment/scripts/play.py --rom red.gb --load states/start/progress.state --out states/start/route1_grass.state
 
 Controls (PyBoy): arrows = D-pad, A = A button, S = B button, Enter = Start,
 Backspace = Select, Space = fast-forward (hold), Esc or closing the window = quit and save.

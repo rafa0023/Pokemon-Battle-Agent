@@ -3,7 +3,7 @@
 One of your Pokémon fights one wild Pokémon. Each step you choose one of your
 4 moves (0, 1, 2 or 3), one turn is played, and you get back the new state.
 
-    from pbrl.simple_env import SimpleBattleEnv
+    from environment.simple_env import SimpleBattleEnv
 
     env = SimpleBattleEnv(seed=0)
     state = env.reset()                       # numpy array of 46 numbers
@@ -30,7 +30,7 @@ The state (env.n_inputs = 46 numbers, all between 0 and 1):
              1 if the move can be used (exists and has PP left), else 0
 An empty move slot is all zeros. Call env.state_names() to get a name for each number.
 
-Behind the scenes the full Gen 1 simulator (pbrl/sim/) handles damage, accuracy,
+Behind the scenes the full Gen 1 simulator (environment/sim/) handles damage, accuracy,
 critical hits, status conditions and the enemy's choices. You don't need to read it.
 """
 from __future__ import annotations

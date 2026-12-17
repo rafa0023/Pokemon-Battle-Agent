@@ -6,13 +6,23 @@ game interface. The RL part is still to be built.** An earlier RL draft (Gym
 envs, observation encoding, reward, PPO training) is kept on the
 [`rl-experiments`](../../tree/rl-experiments) branch for reference.
 
+## Layout
+
+| Folder | What's in it |
+|---|---|
+| `agent/` | The neural networks, REINFORCE training and evaluation (`python -m agent.team_train`, `python -m agent.team_evaluate`) |
+| `environment/` | Everything the agent plays in: the 1v1 and 3v3 environments, the Gen 1 battle simulator (`sim/`), the real-game interface, helper scripts (`scripts/`) and the data generators (`tools/`) |
+| `tests/` | `pytest -q` from the repository root |
+
+Run everything from the repository root.
+
 ## Simple 1 vs 1 environment (start here)
 
-`pbrl/simple_env.py` is the environment your agent plays in: one of your Pokémon against
+`environment/simple_env.py` is the environment your agent plays in: one of your Pokémon against
 one wild Pokémon, you pick one of 4 moves each turn.
 
 ```python
-from pbrl.simple_env import SimpleBattleEnv
+from environment.simple_env import SimpleBattleEnv
 
 env = SimpleBattleEnv(seed=0)
 state = env.reset()                    # numpy array of 46 numbers
@@ -32,7 +42,7 @@ print(info["result"])                  # "won", "lost" or "draw"
 - **Train/test:** `SimpleBattleEnv(split="test")` uses routes never seen with `split="train"`.
 - **Handy extras:** `env.render()` prints the current turn, `env.move_names()` lists your moves.
 
-Baselines to beat (`python scripts/baselines.py`, 3,000 battles each):
+Baselines to beat (`python environment/scripts/baselines.py`, 3,000 battles each):
 
 | Player | Train routes | Test routes |
 |---|---|---|
@@ -60,13 +70,13 @@ Plain NumPy only, no deep-learning library.
 3. **Evaluate and tune:** `win_rate` on `split="test"` against the baselines below; try the
    learning rate, a baseline (average reward) subtracted from the reward, and the hidden size.
 
-## 3 vs 3 team battles with switching (`pbrl/team_env.py`)
+## 3 vs 3 team battles with switching (`environment/team_env.py`)
 
 The next step up: both sides have 3 Pokémon and the agent can switch as well as attack.
 The 1v1 environment above is unchanged.
 
 ```python
-from pbrl.team_env import TeamBattleEnv
+from environment.team_env import TeamBattleEnv
 
 env = TeamBattleEnv(seed=0)
 state = env.reset()                    # numpy array of 64 numbers
@@ -95,7 +105,7 @@ print(info["result"])                  # "won", "lost" or "draw"
 - The simulator got two small additions for this: `Battle.switch_turn()` (a turn where you switch)
   and `player_picks_replacement=True` with `Battle.replace()` (you choose after a faint).
 
-Baselines (in `pbrl/team_env.py`): `random_action` (any legal action, switches included),
+Baselines (in `environment/team_env.py`): `random_action` (any legal action, switches included),
 `strongest_move` (highest power × effectiveness, never switches by choice, after a faint the next
 Pokémon in order) and `smart_switcher` (strongest move; after a faint, the team member with the best
 matchup; switches by choice when the active Pokémon can barely hurt the enemy and a healthy team
@@ -143,16 +153,16 @@ hands the opponent a free hit, and with only type information to go on that rare
 The best network is picked by its test win rate during training (as in the 1v1 agent); the table
 uses a different set of test battles, but treat the top row as slightly optimistic.
 
-## Gen 1 battle simulator (`pbrl/sim/`)
+## Gen 1 battle simulator (`environment/sim/`)
 
 A Python re-implementation of Pokémon Red/Blue battles, so the agent can train without a ROM.
 All data is generated from [pret/pokered](https://github.com/pret/pokered):
 
-- 151 species: base stats, types, level-up learnsets (`pbrl/sim_data.py`, from `tools/gen_sim_data.py`)
-- 165 moves with power, type, accuracy, PP and effect, plus the Gen 1 type chart (`pbrl/gen1_data.py`, from `tools/gen_data.py`)
+- 151 species: base stats, types, level-up learnsets (`environment/sim_data.py`, from `environment/tools/gen_sim_data.py`)
+- 165 moves with power, type, accuracy, PP and effect, plus the Gen 1 type chart (`environment/gen1_data.py`, from `environment/tools/gen_data.py`)
 - Wild encounter tables for 55 maps and 391 trainer parties
 
-Mechanics (`pbrl/sim/mechanics.py`): the Gen 1 stat formula with DVs, the damage formula
+Mechanics (`environment/sim/mechanics.py`): the Gen 1 stat formula with DVs, the damage formula
 (random 217–255, 997 cap, >255 stat scaling), STAB, dual-type effectiveness, the
 physical/special split by type, crits from base Speed (high-crit moves ×8, crits ignore stat
 stages), the Gen 1 stage table, accuracy with the 1/256 miss, sleep/freeze/paralysis/burn/poison/
@@ -161,7 +171,7 @@ fixed-damage moves, Recover/Rest, Reflect/Light Screen, Hyper Beam recharge, two
 Leech Seed, Explosion, Haze, Quick Attack priority and Struggle. A few rare moves are simplified;
 the module docstring lists them.
 
-Matchups (`pbrl/sim/scenarios.py`): random wild or trainer opponents up to a level cap, with
+Matchups (`environment/sim/scenarios.py`): random wild or trainer opponents up to a level cap, with
 movesets built by the game's own rule (last four moves learned). Your side is 1–3 Pokémon at a
 similar level. Wild opponents pick moves at random, trainers use the game's AI modifiers. A
 `train`/`test` split holds out Routes 8, 9, 24, 25 and the Lass, Hiker, Brock, Misty and Rocket
@@ -169,8 +179,8 @@ classes so generalization can be measured.
 
 ```python
 import random
-from pbrl.sim.mechanics import Battle
-from pbrl.sim.scenarios import ScenarioPool, enemy_choice
+from environment.sim.mechanics import Battle
+from environment.sim.scenarios import ScenarioPool, enemy_choice
 
 rng = random.Random(0)
 player, enemy, wild, desc = ScenarioPool("train").sample(rng)
@@ -186,8 +196,8 @@ print(desc, "->", battle.ended)                  # "won", "lost" or "ended"
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pytest -q
-python scripts/sim_battle.py          # play a simulated battle in the terminal
-python scripts/sim_battle.py --auto   # watch a random one
+python environment/scripts/sim_battle.py          # play a simulated battle in the terminal
+python environment/scripts/sim_battle.py --auto   # watch a random one
 ```
 
 ## Real game interface (for the final demo)
@@ -198,20 +208,20 @@ included and must never be committed.
 
 | File | What it does |
 |---|---|
-| `pbrl/ram.py` | Reads the battle state from RAM (`wBattleMon` / `wEnemyMon`, stat stages, party HP) |
-| `pbrl/driver.py` | Turns "use move N" into button presses and runs the game to the next decision |
-| `pbrl/emulator.py` | Creates the emulator, fast frame stepping |
-| `scripts/play.py` | Play in a window; closing it saves a state |
-| `scripts/capture_battles.py` | Builds battle-start states from a state standing in grass or facing a trainer |
-| `scripts/inspect_state.py` | Prints the battle state read from a save state |
+| `environment/ram.py` | Reads the battle state from RAM (`wBattleMon` / `wEnemyMon`, stat stages, party HP) |
+| `environment/driver.py` | Turns "use move N" into button presses and runs the game to the next decision |
+| `environment/emulator.py` | Creates the emulator, fast frame stepping |
+| `environment/scripts/play.py` | Play in a window; closing it saves a state |
+| `environment/scripts/capture_battles.py` | Builds battle-start states from a state standing in grass or facing a trainer |
+| `environment/scripts/inspect_state.py` | Prints the battle state read from a save state |
 
 Making battle states:
 
-1. `python scripts/play.py --rom red.gb --out states/start/route1_grass.state`: arrows move,
+1. `python environment/scripts/play.py --rom red.gb --out states/start/route1_grass.state`: arrows move,
    `A` is A, `S` is B, `Enter` is Start, hold `Space` to fast-forward. In OPTION set TEXT SPEED
    FAST and BATTLE ANIMATION OFF. Walk into tall grass and close the window.
-2. `python scripts/capture_battles.py --rom red.gb --start states/start/route1_grass.state --out states/battles --prefix route1 --count 50`
-3. `python scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state`
+2. `python environment/scripts/capture_battles.py --rom red.gb --start states/start/route1_grass.state --out states/battles --prefix route1 --count 50`
+3. `python environment/scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state`
 
 The emulator driver hasn't been run on the real ROM yet, so expect to fix it before the demo.
 

@@ -1,4 +1,4 @@
-"""Generate pbrl/gen1_data.py from a pret/pokered checkout. Usage: python gen_data.py POKERED_DIR OUT_FILE"""
+"""Generate environment/gen1_data.py from a pret/pokered checkout. Usage: python gen_data.py POKERED_DIR OUT_FILE"""
 import re, sys, pprint
 root, out = sys.argv[1], sys.argv[2]
 TYPE_IDS = {"NORMAL":0,"FIGHTING":1,"FLYING":2,"POISON":3,"GROUND":4,"ROCK":5,"BIRD":6,"BUG":7,"GHOST":8,
@@ -18,7 +18,7 @@ for line in open(f"{root}/data/types/type_matchups.asm"):
     if m and m.group(3) in mult:
         chart[(TYPE_IDS[m.group(1)], TYPE_IDS[m.group(2)])] = mult[m.group(3)]
 with open(out, "w") as f:
-    f.write('"""Gen 1 data generated from pret/pokered by tools/gen_data.py. Do not edit by hand."""\n\n')
+    f.write('"""Gen 1 data generated from pret/pokered by environment/tools/gen_data.py. Do not edit by hand."""\n\n')
     f.write("# type name -> in-game type id (as stored in RAM)\n")
     f.write("TYPE_IDS = " + pprint.pformat(TYPE_IDS) + "\n\n")
     f.write("# move id -> (name, effect, power, type_id, accuracy_percent, max_pp)\n")

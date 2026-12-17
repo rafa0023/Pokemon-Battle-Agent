@@ -4,7 +4,7 @@ Start from a save state where you stand in tall grass (wild mode) or right in fr
 a trainer facing them (trainer mode). The script triggers the battle, plays the intro
 text, and saves a state at the FIGHT/PKMN/ITEM/RUN menu.
 
-    python scripts/capture_battles.py --rom red.gb --start states/start/route1_grass.state \
+    python environment/scripts/capture_battles.py --rom red.gb --start states/start/route1_grass.state \
         --out states/battles --prefix route1 --count 50 --mode wild
 
 Make start states with pokemon-agent's server (`pokemon-agent serve --rom red.gb`, play
@@ -17,11 +17,11 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from pbrl import ram  # noqa: E402
-from pbrl.driver import BattleDriver, Outcome  # noqa: E402
-from pbrl.emulator import fast_tick, make_emulator, tap  # noqa: E402
+from environment import ram  # noqa: E402
+from environment.driver import BattleDriver, Outcome  # noqa: E402
+from environment.emulator import fast_tick, make_emulator, tap  # noqa: E402
 
 
 def trigger_wild(emu, rng, max_steps=400) -> bool:

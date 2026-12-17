@@ -1,19 +1,19 @@
 """Play a battle in the Gen 1 simulator from the terminal (no ROM needed).
 
-    python scripts/sim_battle.py               # random matchup, you pick moves
-    python scripts/sim_battle.py --auto        # both sides pick at random
-    python scripts/sim_battle.py --seed 7 --split test
+    python environment/scripts/sim_battle.py               # random matchup, you pick moves
+    python environment/scripts/sim_battle.py --auto        # both sides pick at random
+    python environment/scripts/sim_battle.py --seed 7 --split test
 """
 import argparse
 import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from pbrl.gen1_data import MOVES, TYPE_IDS  # noqa: E402
-from pbrl.sim.mechanics import Battle, type_mult  # noqa: E402
-from pbrl.sim.scenarios import ScenarioPool, enemy_choice  # noqa: E402
+from environment.gen1_data import MOVES, TYPE_IDS  # noqa: E402
+from environment.sim.mechanics import Battle, type_mult  # noqa: E402
+from environment.sim.scenarios import ScenarioPool, enemy_choice  # noqa: E402
 
 TYPE_NAMES = {v: k.replace("_TYPE", "") for k, v in TYPE_IDS.items()}
 STATUS = {0x08: "PSN", 0x10: "BRN", 0x20: "FRZ", 0x40: "PAR"}

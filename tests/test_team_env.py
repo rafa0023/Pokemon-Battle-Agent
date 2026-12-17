@@ -5,9 +5,9 @@ import pytest
 
 from agent.team_network import ActionScorerNet
 from agent.team_train import evaluate, make_net, play_battle, returns
-from pbrl.sim.mechanics import Battle, Mon
-from pbrl.sim_data import MOVE_IDS as M
-from pbrl.team_env import (N_ACTIONS, N_INPUTS, SWITCH, TeamBattleEnv, random_action,
+from environment.sim.mechanics import Battle, Mon
+from environment.sim_data import MOVE_IDS as M
+from environment.team_env import (N_ACTIONS, N_INPUTS, SWITCH, TeamBattleEnv, random_action,
                            smart_switcher, strongest_move, win_rate)
 
 
