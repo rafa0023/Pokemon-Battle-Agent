@@ -10,7 +10,7 @@ envs, observation encoding, reward, PPO training) is kept on the
 
 | Folder | What's in it |
 |---|---|
-| `agent/` | The neural networks, REINFORCE training and evaluation (`python -m agent.team_train`, `python -m agent.team_evaluate`) |
+| `agent/` | The neural networks, REINFORCE training and evaluation (`python -m agent.team_train`, `python -m agent.team_evaluate`, `python -m agent.play_3v3`) |
 | `environment/` | Everything the agent plays in: the 1v1 and 3v3 environments, the Gen 1 battle simulator (`sim/`), the real-game interface, helper scripts (`scripts/`) and the data generators (`tools/`) |
 | `tests/` | `pytest -q` from the repository root |
 
@@ -129,6 +129,30 @@ network), with three changes:
 python -m agent.team_train              # ~10 minutes, 100,000 battles, saves team_policy.npz
 python -m agent.team_train --net plain  # the 1v1-style network
 python -m agent.team_evaluate           # win rate, draws and switches vs the 3 baselines
+```
+
+### Watch a 3v3 battle
+
+`python -m agent.play_3v3` plays one battle on the test routes and prints it turn by turn: both
+teams' HP (`*` marks the Pokémon out), the action your side picked, the move the opponent used,
+forced switches, and the result.
+
+```bash
+python -m agent.play_3v3                       # the trained network (team_policy.npz), seed 0
+python -m agent.play_3v3 --seed 3              # another battle
+python -m agent.play_3v3 --player smart        # watch a baseline: random, strongest or smart
+python -m agent.play_3v3 --model my.npz --split train --battles 3
+```
+
+The same `--seed` gives every player the same teams, so you can watch the network and a baseline
+handle the very same battle. `team_policy.npz` isn't in the repository; make it with
+`python -m agent.team_train`.
+
+```
+turn 7 (forced switch): [*SANDSHREW 0/30, ABRA 32/32, ABRA 44/44] vs [WEEDLE 0/24, *SPEAROW 31/41, RATTATA 37/37]
+  your Pokémon fainted -> you switch to ABRA
+turn 7: [SANDSHREW 0/30, ABRA 32/32, *ABRA 44/44] vs [WEEDLE 0/24, *SPEAROW 31/41, RATTATA 37/37]
+  you use TELEPORT, foe SPEAROW uses GROWL
 ```
 
 ### 3v3 results
