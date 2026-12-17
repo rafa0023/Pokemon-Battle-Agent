@@ -1,7 +1,7 @@
 import numpy as np
 
 from agent.policy import PolicyNet
-from pbrl.simple_env import SimpleBattleEnv
+from environment.simple_env import SimpleBattleEnv
 
 
 def test_probabilities_and_masking():

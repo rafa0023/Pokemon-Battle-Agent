@@ -6,7 +6,7 @@ You have a team of 3 Pokémon, the opponent has 3 too. Each step you pick one of
     actions 0-3   use move slot 0-3 of your active Pokémon
     actions 4-6   switch to team member 0, 1 or 2 (team order never changes)
 
-    from pbrl.team_env import TeamBattleEnv
+    from environment.team_env import TeamBattleEnv
 
     env = TeamBattleEnv(seed=0)
     state = env.reset()                       # numpy array of 64 numbers

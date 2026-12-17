@@ -35,7 +35,7 @@ import argparse
 import numpy as np
 
 from agent.policy import PolicyNet
-from pbrl.simple_env import SimpleBattleEnv, win_rate
+from environment.simple_env import SimpleBattleEnv, win_rate
 
 
 def play_battle(net: PolicyNet, env: SimpleBattleEnv):

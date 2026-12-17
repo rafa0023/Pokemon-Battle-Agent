@@ -1,6 +1,6 @@
 """A fake emulator memory for tests that don't need the ROM."""
-from pbrl import ram
-from pbrl.gen1_data import TYPE_IDS
+from environment import ram
+from environment.gen1_data import TYPE_IDS
 
 
 class FakeMem:

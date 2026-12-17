@@ -1,4 +1,4 @@
-"""Generate pbrl/sim_data.py (species, learnsets, wild encounters, trainer parties)
+"""Generate environment/sim_data.py (species, learnsets, wild encounters, trainer parties)
 from a pret/pokered checkout. Usage: python gen_sim_data.py POKERED_DIR OUT_FILE"""
 import glob
 import os
@@ -94,7 +94,7 @@ high_crit = [MOVE_IDS[x] for x in re.findall(r"db (\w+)", read("data/battle/crit
              if x in MOVE_IDS]
 
 with open(out, "w") as f:
-    f.write('"""Generated from pret/pokered by tools/gen_sim_data.py. Do not edit by hand."""\n\n')
+    f.write('"""Generated from pret/pokered by environment/tools/gen_sim_data.py. Do not edit by hand."""\n\n')
     f.write("MOVE_IDS = " + pprint.pformat(MOVE_IDS, compact=True) + "\n\n")
     f.write("# name -> base (hp, atk, def, spd, spc), types, start_moves, id (internal), learnset [(level, move)]\n")
     f.write("SPECIES = " + pprint.pformat(species, compact=True) + "\n\n")

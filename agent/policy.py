@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from pbrl.simple_env import SimpleBattleEnv, win_rate
+from environment.simple_env import SimpleBattleEnv, win_rate
 
 
 class PolicyNet:

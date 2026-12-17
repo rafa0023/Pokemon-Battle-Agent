@@ -1,4 +1,4 @@
-"""Train the policy network for 3 vs 3 battles with switching (pbrl/team_env.py).
+"""Train the policy network for 3 vs 3 battles with switching (environment/team_env.py).
 
 Same recipe as the 1v1 agent (REINFORCE), with these changes for teams:
 
@@ -41,7 +41,7 @@ import argparse
 
 from agent.policy import PolicyNet
 from agent.team_network import ActionScorerNet
-from pbrl.team_env import N_ACTIONS, N_INPUTS, TeamBattleEnv, win_rate
+from environment.team_env import N_ACTIONS, N_INPUTS, TeamBattleEnv, win_rate
 
 NETS = {"scorer": ActionScorerNet, "plain": PolicyNet}
 

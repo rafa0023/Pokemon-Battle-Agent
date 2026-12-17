@@ -1,7 +1,7 @@
-from pbrl import ram
-from pbrl.driver import at_battle_menu, at_move_menu
-from pbrl.sim.mechanics import type_mult as type_multiplier
-from pbrl.gen1_data import MOVES, TYPE_IDS as T
+from environment import ram
+from environment.driver import at_battle_menu, at_move_menu
+from environment.sim.mechanics import type_mult as type_multiplier
+from environment.gen1_data import MOVES, TYPE_IDS as T
 
 from fake_mem import squirtle_vs_charmander
 

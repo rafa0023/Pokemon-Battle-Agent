@@ -1,17 +1,17 @@
 """Load a save state and print what the agent would see. Day-1 sanity check.
 
-    python scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state
+    python environment/scripts/inspect_state.py --rom red.gb --state states/battles/route1_000.state
 """
 import argparse
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from pbrl import ram  # noqa: E402
-from pbrl.driver import at_battle_menu, at_move_menu, at_party_menu  # noqa: E402
-from pbrl.emulator import make_emulator  # noqa: E402
-from pbrl.gen1_data import MOVES, TYPE_IDS  # noqa: E402
+from environment import ram  # noqa: E402
+from environment.driver import at_battle_menu, at_move_menu, at_party_menu  # noqa: E402
+from environment.emulator import make_emulator  # noqa: E402
+from environment.gen1_data import MOVES, TYPE_IDS  # noqa: E402
 
 TYPE_NAMES = {v: k for k, v in TYPE_IDS.items()}
 
