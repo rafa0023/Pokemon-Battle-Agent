@@ -49,13 +49,9 @@ python -m agent.play_3v3                   # watch the trained agent play one 3v
 python -m agent.play_3v3 --seed 3          # a different battle
 python -m agent.play_3v3 --player smart    # watch a baseline instead (random, strongest, smart)
 python -m agent.team_evaluate              # win rate against the 3 baselines
+python -m agent.play_3v3 --model other.npz # load a model saved somewhere else
 python environment/scripts/sim_battle.py   # play a battle yourself in the terminal
 ```
-
-> **Common mistakes:** always run from the top folder, never from inside `agent/`, and write
-> the module name without `.py` (`python -m agent.play_3v3`, not `python play_3v3.py` or
-> `python -m agent.play_3v3.py`). A missing `team_policy.npz` means step 3 hasn't been done.
-> Use `--model path/to/file.npz` to load a model from somewhere else.
 
 ## The 1v1 exercise
 
