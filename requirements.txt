@@ -1,4 +1,2 @@
-pokemon-agent @ git+https://github.com/NousResearch/pokemon-agent@f8a03e4a8bc58f1d9dda6d677a7436cc832a57a9
-pyboy>=2.0
 numpy
 pytest

@@ -1,4 +1,4 @@
-"""Generated from pret/pokered by environment/tools/gen_sim_data.py. Do not edit by hand."""
+"""Generated from pret/pokered. Do not edit by hand."""
 
 MOVE_IDS = {'ABSORB': 71,
  'ACID': 51,
