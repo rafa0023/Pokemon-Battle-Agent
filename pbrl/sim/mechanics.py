@@ -132,12 +132,21 @@ class Side:
 
 
 class Battle:
-    """Two sides; side 0 is the agent. `turn(move_slot_p0, move_slot_p1)` plays one turn."""
+    """Two sides; side 0 is the agent. `turn(move_slot_p0, move_slot_p1)` plays one turn,
+    `switch_turn(party_index, move_slot_p1)` plays a turn where side 0 switches instead.
 
-    def __init__(self, player: List[Mon], enemy: List[Mon], wild: bool, rng: random.Random):
+    player_picks_replacement: if False (default), a fainted player Pokémon is replaced by
+    the first healthy one automatically. If True, the battle waits instead
+    (`needs_replacement` becomes True) until `replace(party_index)` is called.
+    """
+
+    def __init__(self, player: List[Mon], enemy: List[Mon], wild: bool, rng: random.Random,
+                 player_picks_replacement: bool = False):
         self.sides = [Side(player), Side(enemy)]
         self.wild = wild
         self.rng = rng
+        self.player_picks_replacement = player_picks_replacement
+        self.needs_replacement = False
         self.ended: Optional[str] = None      # "won", "lost", "ended"
         self.log: List[str] = []
 
@@ -155,17 +164,19 @@ class Battle:
         m = self.sides[side_idx].mon
         return [i for i in range(4) if m.moves[i] and m.pp[i] > 0]
 
+    def _chosen_move(self, idx: int, slot: int):
+        """(slot, move id) actually used: a charging move continues, no PP means Struggle."""
+        side = self.sides[idx]
+        if side.vol.charging:
+            return None, side.vol.charging
+        if not self.usable_moves(idx):
+            return None, STRUGGLE
+        return slot, side.mon.moves[slot]
+
     # ---------------------------------------------------------------- turn
     def turn(self, slot0: int, slot1: int) -> None:
-        moves = []
-        for idx, slot in ((0, slot0), (1, slot1)):
-            side = self.sides[idx]
-            if side.vol.charging:
-                moves.append((None, side.vol.charging))
-            elif not self.usable_moves(idx):
-                moves.append((None, STRUGGLE))
-            else:
-                moves.append((slot, side.mon.moves[slot]))
+        assert not self.needs_replacement, "call replace() first"
+        moves = [self._chosen_move(0, slot0), self._chosen_move(1, slot1)]
         order = self._order(moves[0][1], moves[1][1])
         for i, who in enumerate(order):
             if self.ended:
@@ -178,6 +189,30 @@ class Battle:
             if self._any_fainted():
                 self._resolve_faints()     # a faint ends the turn, as in Gen 1
                 return
+        self._end_of_turn()
+
+    def switch_turn(self, new_index: int, slot1: int) -> None:
+        """Side 0 switches to party member `new_index` (switching goes first, as in the
+        game), then side 1 uses move slot `slot1` against the Pokémon that came in."""
+        assert not self.needs_replacement, "call replace() first"
+        player = self.sides[0]
+        assert new_index != player.active and not player.party[new_index].fainted
+        player.switch_to(new_index)
+        slot, move = self._chosen_move(1, slot1)
+        self._act(1, self.sides[1], player, slot, move, moves_second=True)
+        if self._any_fainted():
+            self._resolve_faints()
+            return
+        self._end_of_turn()
+
+    def replace(self, new_index: int) -> None:
+        """Send in party member `new_index` after the player's Pokémon fainted
+        (only with player_picks_replacement=True). Takes no turn."""
+        assert self.needs_replacement and not self.sides[0].party[new_index].fainted
+        self.sides[0].switch_to(new_index)
+        self.needs_replacement = False
+
+    def _end_of_turn(self) -> None:
         for who in (0, 1):   # end-of-turn residual damage
             self._residual(self.sides[who], self.sides[1 - who])
         if self._any_fainted():
@@ -461,7 +496,10 @@ class Battle:
                 return
             enemy.switch_to(nxt)
         if player.mon.fainted:
-            player.switch_to(player.first_alive())   # same rule as the emulator driver
+            if self.player_picks_replacement:
+                self.needs_replacement = True
+            else:
+                player.switch_to(player.first_alive())   # same rule as the emulator driver
         for s in self.sides:
             s.vol.flinched = False
 
