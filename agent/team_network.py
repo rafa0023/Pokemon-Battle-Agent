@@ -1,26 +1,3 @@
-"""An action-scoring policy network for the 3v3 environment, in plain NumPy.
-
-The 1v1 PolicyNet (policy.py) has one output per action slot, so it must learn
-separately for slot 0, slot 1, slot 2 ... that "a strong, super-effective move is
-good". In 3v3 that was the main weakness: it kept using status moves like Growl.
-
-This network instead uses ONE small network to give every action a score, from the
-battle state plus a few numbers describing that action:
-
-    for each action a:   [state (64 numbers), features of a (10 numbers)]
-                          --W1, b1-->  64 hidden (ReLU)  --w2-->  score of a
-    softmax over the scores of the legal actions  -->  probabilities
-
-    features of a move:    [1, 0, power, effectiveness, usable, score, 0, 0, 0, 0]
-    features of a switch:  [0, 1, 0, 0, 0, 0, HP, is out now, attack, danger]
-
-(all taken from the state, see environment/team_env.py). What it learns about one move
-("high score is good, power 0 is usually bad") now applies to every move slot, and
-what it learns about one switch applies to every team member.
-
-It has the same methods as PolicyNet (forward, gradient, choose_move, best_move,
-save, load), so the training loop doesn't change.
-"""
 from __future__ import annotations
 
 import numpy as np
@@ -32,7 +9,6 @@ MOVES_AT, TEAM_AT = 34, 50        # where the move and team numbers start in the
 
 
 def action_features(state):
-    """A (7, 10) array: one row of numbers describing each action."""
     f = np.zeros((N_ACTIONS, N_FEATURES))
     for k in range(N_MOVES):
         f[k, 0] = 1.0
@@ -57,10 +33,6 @@ class ActionScorerNet:
         self.rng = rng
 
     def forward(self, state, legal):
-        """state + legal (7 True/False) -> (probabilities, cache for gradient()).
-
-        Each row of X is the input for one action: the state followed by its features.
-        """
         p = self.params
         X = np.hstack([np.tile(state, (self.n_actions, 1)), action_features(state)])
         hidden = np.maximum(0, X @ p["W1"] + p["b1"])          # (7, 64), one row per action
@@ -69,12 +41,6 @@ class ActionScorerNet:
         return exp / exp.sum(), (X, hidden)
 
     def gradient(self, state, cache, probs, action):
-        """Gradient of log(probability of `action`) for every weight (backpropagation).
-
-        Same first step as PolicyNet: d log prob / d scores = one_hot(action) - probs.
-        Then each action's score goes back through the shared weights, and the
-        contributions of the 7 actions are added up.
-        """
         X, hidden = cache
         d_scores = -probs.copy()
         d_scores[action] += 1.0
@@ -86,13 +52,11 @@ class ActionScorerNet:
         }
 
     def choose_move(self, state, legal):
-        """Sample an action. Returns (action, gradient for that action)."""
         probs, cache = self.forward(state, legal)
         action = int(self.rng.choice(len(probs), p=probs))
         return action, self.gradient(state, cache, probs, action)
 
     def best_move(self, state, legal) -> int:
-        """The most likely action (no randomness), for evaluation."""
         probs, _ = self.forward(state, legal)
         return int(np.argmax(probs))
 

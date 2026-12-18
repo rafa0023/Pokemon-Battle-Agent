@@ -1,11 +1,3 @@
-"""Score a trained 3v3 network against the baselines on the test routes.
-
-All players face exactly the same teams (same seed), so the comparison is fair.
-Also reports how often each player switches by choice.
-
-    python -m agent.team_evaluate                        # loads team_policy.npz
-    python -m agent.team_evaluate --model my.npz --battles 5000
-"""
 from __future__ import annotations
 
 import argparse
@@ -16,9 +8,8 @@ from agent.team_train import greedy, make_net
 from environment.team_env import (SWITCH, TeamBattleEnv, random_action, smart_switcher,
                            strongest_move)
 
-
+# returns win rate, draw rate, switches
 def play(choose_action, battles: int, split: str = "test", seed: int = 7):
-    """Returns (win rate, draw rate, voluntary switches per battle)."""
     env = TeamBattleEnv(split=split, seed=seed)
     wins = draws = switches = 0
     for _ in range(battles):
@@ -35,7 +26,6 @@ def play(choose_action, battles: int, split: str = "test", seed: int = 7):
 
 
 def load(path: str):
-    """Load a saved network; which kind it is follows from its weights."""
     with np.load(path) as f:
         kind = "scorer" if "w2" in f else "plain"
         net = make_net(kind, n_hidden=f["W1"].shape[1])
