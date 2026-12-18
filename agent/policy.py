@@ -1,18 +1,3 @@
-"""Milestone 1: the policy network, in plain NumPy (no PyTorch).
-
-The network looks at the 46-number battle state and gives each of the 4 move
-slots a probability. We pick a move by sampling from those probabilities.
-
-    46 inputs  --W1, b1-->  64 hidden neurons (ReLU)  --W2, b2-->  4 scores  --softmax-->  4 probabilities
-
-Moves you can't use right now (empty slot, no PP) get probability exactly 0.
-
-The weights live in a dictionary, net.params = {"W1", "b1", "W2", "b2"}, so the
-training loop can update them all with one small for-loop.
-
-Run this file to watch the untrained network play:
-    python -m agent.policy
-"""
 from __future__ import annotations
 
 import numpy as np

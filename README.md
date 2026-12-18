@@ -18,31 +18,26 @@ The trained 3v3 agent wins about two battles in three on routes it never saw in 
 |---|---|
 | `agent/` | The networks, training and evaluation scripts |
 | `environment/` | The 1v1 and 3v3 battle environments and the Gen 1 simulator (`sim/`) |
-| `tests/` | The test suite |
 
 ## How to run it
 
-**1. Set up once.** You need Python 3.9 or newer. From the top folder of the repository
+**Set up** You need Python 3.9 or newer. From the top folder of the repository
 (`pokemon-battle-rl/`):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pytest -q                          # optional: checks everything works
 ```
 
-**2. Every time,** open a terminal in the top folder and activate the venv
-(`source .venv/bin/activate`). Then use `python`, not `python3`, so you get the venv's Python.
-
-**3. Get a trained 3v3 model.** `team_policy.npz` is not in the repository. Either copy a
+**Get a trained 3v3 model.** `team_policy.npz` is not in the repository. Either copy a
 saved one into the top folder, or train your own (about 10 minutes):
 
 ```bash
 python -m agent.team_train         # writes team_policy.npz
 ```
 
-**4. Run things.**
+**How to run things.**
 
 ```bash
 python -m agent.play_3v3                   # watch the trained agent play one 3v3 battle
@@ -53,36 +48,3 @@ python -m agent.play_3v3 --model other.npz # load a model saved somewhere else
 python environment/scripts/sim_battle.py   # play a battle yourself in the terminal
 ```
 
-## The 1v1 exercise
-
-`agent/train.py` is a learning exercise: the REINFORCE training loop with 4 lines marked
-`TODO` for you to fill in. Once they're done, `python -m agent.train` (1–2 minutes) should take
-the test win rate from about 40% to about 50% and saves `policy.npz`.
-`python -m agent.policy` shows the untrained network playing.
-
-## Results (3v3, 5,000 battles on unseen routes)
-
-| Player | Win rate |
-|---|---|
-| Random legal action | 32.7% |
-| Smart switcher (heuristic) | 65.2% |
-| Strongest move (never switches) | 66.7% |
-| **Trained agent** | **66.4–66.9%** |
-
-## Using the environments in your own code
-
-```python
-from environment.team_env import TeamBattleEnv   # or environment.simple_env.SimpleBattleEnv
-
-env = TeamBattleEnv(seed=0)
-state = env.reset()                    # numpy array of 64 numbers between 0 and 1
-done = False
-while not done:
-    legal = env.legal_actions()        # numpy array of 7 True/False values
-    action = int(legal.argmax())       # first legal action; 0-3 use a move, 4-6 switch
-    state, reward, done, info = env.step(action)
-print(info["result"])                  # "won", "lost" or "draw"
-```
-
-`env.state_names()` says what every number in the state means. Pass `split="test"` to play only
-on routes held out from training. More detail is in the docstrings of each file.

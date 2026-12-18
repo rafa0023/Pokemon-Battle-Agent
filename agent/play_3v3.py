@@ -1,17 +1,4 @@
-"""Watch one 3v3 battle turn by turn.
-
-By default your trained network plays a battle on the test routes (teams it never
-trained on) and every turn is printed: both teams' HP, the action picked, the move
-the opponent used, and the result at the end.
-
-    python -m agent.play_3v3                          # loads team_policy.npz
-    python -m agent.play_3v3 --seed 3                 # another battle
-    python -m agent.play_3v3 --player smart           # watch a baseline instead
-    python -m agent.play_3v3 --model my.npz --split train --battles 3
-
-The same --seed gives the same teams for every player, so you can compare how the
-network and a baseline handle the very same battle.
-"""
+"""Watch one 3v3 battle turn by turn. """
 from __future__ import annotations
 
 import argparse

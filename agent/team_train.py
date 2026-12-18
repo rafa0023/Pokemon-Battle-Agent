@@ -1,43 +1,6 @@
-"""Train the policy network for 3 vs 3 battles with switching (environment/team_env.py).
-
-Same recipe as the 1v1 agent (REINFORCE), with these changes for teams:
-
-  * 7 actions instead of 4 (4 moves + switch to team member 0-2) and 64 inputs (the
-    1v1 state plus a score per move, your team, and the number of enemies left).
-    Illegal actions get probability exactly 0 (the same masking as before), so on a
-    forced switch the network only chooses among the healthy Pokémon on the bench.
-
-  * The network (--net): "scorer" (default, team_network.py) uses one shared small
-    network to score every action from the state plus that action's features.
-    "plain" is the 1v1 PolicyNet (policy.py) with 64 inputs and 7 outputs.
-    The plain one learns more slowly and topped out about 4 points lower.
-
-  * The per-turn reward uses the whole team's HP, not only the Pokémon that is out:
-        reward = (enemy team HP lost this turn) - (your team HP lost this turn)
-    with team HP = average HP fraction of the 3 Pokémon. Otherwise a switch would look
-    like a huge HP gain or loss just because a different Pokémon came out.
-    The +1 / -1 for winning or losing is still added at the end.
-
-  * Discounting (gamma = 0.7): a 3v3 battle is long (about 15-25 actions), so the plain
-    return (all rewards to the end of the battle) mostly measures how the rest of the
-    battle went, not whether this action was good. Now each later reward counts 0.7
-    times less per step, so an action is judged mostly by the damage of the next few
-    turns. With the plain network this took the test win rate from about 56% to
-    about 62%; it had been using status moves like Growl far too often.
-
-Everything else is the tuned REINFORCE from the 1v1 agent: each action is judged by
-its return minus a running-average baseline, and the best network seen during training
-(checked every eval_every battles) is kept.
-
-Run it with:
-    python -m agent.team_train                  # about 10 minutes, saves team_policy.npz
-    python -m agent.team_train --net plain      # the 1v1-style network, for comparison
-    python -m agent.team_train --battles 5000   # quick test run
-    python -m agent.team_evaluate               # compare with the baselines
-"""
+"""Train the policy network for 3 vs 3 battles with switching (environment/team_env.py)."""
 from __future__ import annotations
 
-import argparse
 
 from agent.policy import PolicyNet
 from agent.team_network import ActionScorerNet
@@ -73,12 +36,7 @@ def play_battle(net, env: TeamBattleEnv):
 
 def returns(rewards, gamma: float = 1.0):
     """The return of each step: its reward plus every reward after it, each later
-    reward counted gamma times less per step (gamma = 1: plain sum).
-
-    rewards [0.1, 0.3, 1.0]  ->  returns [1.4, 1.3, 1.0]           (gamma 1)
-                             ->  returns [0.1 + 0.5*0.3 + 0.25*1.0, 0.3 + 0.5*1.0, 1.0]
-                                       = [0.5, 0.8, 1.0]            (gamma 0.5)
-    """
+    reward counted gamma times less per step (gamma = 1: plain sum)."""
     result, total = [], 0.0
     for r in reversed(rewards):
         total = r + gamma * total
@@ -142,18 +100,15 @@ def train(battles: int = 100000, lr: float = 0.001, eval_every: int = 5000, seed
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--battles", type=int, default=100000)
-    parser.add_argument("--lr", type=float, default=0.001)
-    parser.add_argument("--net", choices=sorted(NETS), default="scorer")
-    parser.add_argument("--hidden", type=int, default=64)
-    parser.add_argument("--gamma", type=float, default=0.7)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--out", default="team_policy.npz")
-    args = parser.parse_args()
+    BATTLES = 100000
+    LR = 0.001
+    GAMMA = 0.7
+    HIDDEN = 64
+    SEED = 0
+    NET = "scorer"          
+    OUT = "team_policy.npz"
 
-    net = train(args.battles, args.lr, seed=args.seed, n_hidden=args.hidden,
-                gamma=args.gamma, kind=args.net)
-    net.save(args.out)
-    print(f"saved the best network to {args.out}")
+    net = train(BATTLES, LR, seed=SEED, n_hidden=HIDDEN, gamma=GAMMA, kind=NET)
+    net.save(OUT)
+    print(f"saved the best network to {OUT}")
     print("compare it with the baselines: python -m agent.team_evaluate")
